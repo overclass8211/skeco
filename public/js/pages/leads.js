@@ -383,7 +383,7 @@ const LeadsPage = {
               <td>${esc(l.project_name)}</td>
               <td><span class="badge ${BUSINESS_COLORS[l.business_type] || 'badge-gray'}">${esc(l.business_type)}</span></td>
               <td class="text-right mono">${l.capacity_mw ? parseFloat(l.capacity_mw).toFixed(0) : '-'}</td>
-              <td class="text-right mono">${Fmt.amount(l.expected_amount, l.currency)}</td>
+              <td class="text-right mono">${Fmt.amount(l.expected_amount, 'KRW')}</td>
               <td data-stop-propagation="1">
                 <span class="lead-stage-trigger" data-lead-id="${l.id}" data-stage="${esc(l.stage)}"
                       style="cursor:pointer;display:inline-flex;align-items:center;gap:4px" title="${esc(this._stageLabel(l.stage))} · 클릭하여 단계 변경">

@@ -1414,7 +1414,7 @@ const App = {
             </div>
             <div class="detail-amount">
               <div class="text-muted fs-12">예상 매출</div>
-              <div class="amount-big" id="ld-meta-amount">${Fmt.amount(l.expected_amount, l.currency)}</div>
+              <div class="amount-big" id="ld-meta-amount">${Fmt.amount(l.expected_amount, 'KRW')}</div>
             </div>
           </div>
 
@@ -1512,7 +1512,7 @@ const App = {
               <div class="form-row">
                 <label class="form-label">예상 이익금</label>
                 <input class="form-input" id="ld-profit-amount" readonly style="background:var(--surface-2);color:var(--text-2)"
-                  value="${l.profit_rate !== null && l.profit_rate !== undefined && l.expected_amount ? Fmt.amount(Math.round((Number(l.expected_amount) * Number(l.profit_rate)) / 100), l.currency) : '-'}">
+                  value="${l.profit_rate !== null && l.profit_rate !== undefined && l.expected_amount ? Fmt.amount(Math.round((Number(l.expected_amount) * Number(l.profit_rate)) / 100), 'KRW') : '-'}">
               </div>
             </div>
             <div class="form-row">
@@ -1886,7 +1886,7 @@ const App = {
   },
 
   // ── Phase 3: 예상 이익금 라이브 계산 (예상매출 × 이익률) ──────
-  _wireLeadProfitCalc(l) {
+  _wireLeadProfitCalc(_l) {
     const form = document.getElementById('ld-edit-form');
     if (!form) return;
     const amtEl = form.querySelector('[name="expected_amount"]');
@@ -1897,7 +1897,7 @@ const App = {
       const amt = parseFloat(amtEl.value);
       const rate = parseFloat(rateEl.value);
       out.value =
-        !isNaN(amt) && !isNaN(rate) ? Fmt.amount(Math.round((amt * rate) / 100), l.currency) : '-';
+        !isNaN(amt) && !isNaN(rate) ? Fmt.amount(Math.round((amt * rate) / 100), 'KRW') : '-';
     };
     amtEl.addEventListener('input', recalc);
     rateEl.addEventListener('input', recalc);
@@ -1956,7 +1956,7 @@ const App = {
         if (name === 'expected_amount') {
           l.expected_amount = value;
           const hdr = document.getElementById('ld-meta-amount');
-          if (hdr) hdr.textContent = Fmt.amount(value, l.currency);
+          if (hdr) hdr.textContent = Fmt.amount(value, 'KRW');
         }
         if (name === 'profit_rate') l.profit_rate = value;
         if (typeof App._syncAfterLeadChange === 'function') App._syncAfterLeadChange();
