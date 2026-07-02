@@ -819,7 +819,10 @@ const Exec360Page = {
         <span class="ex-brief-t">AI 임원 브리핑</span>
         ${when ? `<span class="ex-brief-when">생성 시점 · ${esc(when)}${ago ? ` (${esc(ago)})` : ''}</span>` : '<span class="ex-brief-when">아직 생성 안 됨</span>'}
         ${stale ? '<span class="ex-brief-stale">갱신 권장</span>' : ''}
-        <button class="btn btn-sm ${b ? 'btn-ghost' : 'btn-primary'}" id="ex-brief-gen" style="margin-left:auto">${b ? '다시 생성' : 'AI 임원 브리핑 생성'}</button>
+        <button class="btn btn-sm ${b ? 'btn-ghost' : 'btn-primary'}" id="ex-brief-gen" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px" title="AI가 전사 현황을 요약한 오늘의 브리핑을 생성합니다">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
+          <span>나우 브리프</span>
+        </button>
       </div>`;
     el.innerHTML = `<div class="ex-brief">${header}${
       b
