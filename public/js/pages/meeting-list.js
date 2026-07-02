@@ -230,6 +230,7 @@ const MeetingListPage = {
   },
 
   async registerCalendar(id) {
+    this._linkEventsLoaded = false; // 기존 일정 연결 탭 목록 재로딩 플래그
     try {
       const r = await API.leads.list();
       this._leads = r.data || [];
@@ -260,25 +261,42 @@ const MeetingListPage = {
       title: '📅 캘린더 등록',
       width: 520,
       body: `
-        <div style="font-size:13px;color:var(--text-2);margin-bottom:16px;line-height:1.6">
-          미팅 일정과 액션 아이템이 선택한 고객사/딜에 연결되어 캘린더에 자동 등록됩니다.
+        <div class="ml-cal-tabs" style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--border)">
+          <button type="button" class="ml-cal-tab active" data-regtab="new"
+                  style="padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;border-bottom:2px solid var(--oci-red);color:var(--oci-red);margin-bottom:-1px">새 일정 생성</button>
+          <button type="button" class="ml-cal-tab" data-regtab="link"
+                  style="padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;border-bottom:2px solid transparent;color:var(--text-3);margin-bottom:-1px">기존 일정에 연결</button>
         </div>
-        <div class="form-row" style="margin-bottom:12px">
-          <label class="form-label">고객사 선택 <span style="color:var(--oci-red)">*</span></label>
-          <select class="form-input" id="ml-reg-customer-select">
-            <option value="">-- 고객사 선택 --</option>
-            ${customerOpts}
-            <option value="__direct__">✏️ 직접 입력</option>
-          </select>
-          <input class="form-input" id="ml-reg-customer-direct"
-                 placeholder="고객사명 직접 입력"
-                 style="margin-top:6px;display:${preInList || !pre ? 'none' : ''}"
-                 value="${!preInList && pre ? esc(pre) : ''}">
+        <div id="ml-cal-pane-new">
+          <div style="font-size:13px;color:var(--text-2);margin-bottom:16px;line-height:1.6">
+            미팅 일정과 액션 아이템이 선택한 고객사/딜에 연결되어 캘린더에 자동 등록됩니다.
+          </div>
+          <div class="form-row" style="margin-bottom:12px">
+            <label class="form-label">고객사 선택 <span style="color:var(--oci-red)">*</span></label>
+            <select class="form-input" id="ml-reg-customer-select">
+              <option value="">-- 고객사 선택 --</option>
+              ${customerOpts}
+              <option value="__direct__">✏️ 직접 입력</option>
+            </select>
+            <input class="form-input" id="ml-reg-customer-direct"
+                   placeholder="고객사명 직접 입력"
+                   style="margin-top:6px;display:${preInList || !pre ? 'none' : ''}"
+                   value="${!preInList && pre ? esc(pre) : ''}">
+          </div>
+          <div class="form-row">
+            <label class="form-label">영업 기회 (딜) <span style="font-weight:400;color:var(--text-3)">— 선택</span></label>
+            <select class="form-input" id="ml-reg-lead">${dealOpts}</select>
+            <div id="ml-reg-deal-hint" style="font-size:11px;color:var(--text-3);margin-top:4px"></div>
+          </div>
         </div>
-        <div class="form-row">
-          <label class="form-label">영업 기회 (딜) <span style="font-weight:400;color:var(--text-3)">— 선택</span></label>
-          <select class="form-input" id="ml-reg-lead">${dealOpts}</select>
-          <div id="ml-reg-deal-hint" style="font-size:11px;color:var(--text-3);margin-top:4px"></div>
+        <div id="ml-cal-pane-link" style="display:none">
+          <div style="font-size:13px;color:var(--text-2);margin-bottom:10px;line-height:1.6">
+            이미 등록된 영업 일정에 이 회의록을 연결합니다.
+          </div>
+          <input class="form-input" id="ml-cal-evt-search" placeholder="일정 제목 / 고객사 검색" style="margin-bottom:10px">
+          <div id="ml-cal-evt-list" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+            <div style="padding:16px;text-align:center;color:var(--text-3);font-size:12px">불러오는 중…</div>
+          </div>
         </div>`,
       footer: `
         <button class="btn btn-ghost" id="ml-cal-cancel-btn">취소</button>
@@ -298,7 +316,81 @@ const MeetingListPage = {
         .getElementById('ml-reg-customer-direct')
         ?.addEventListener('input', e => this._onCustomerDirectInput(e.target.value));
       if (pre) this._applyDealHint(initMatched);
+      // 탭 전환
+      document.querySelectorAll('.ml-cal-tab').forEach(tab => {
+        tab.addEventListener('click', () => this._switchRegTab(tab.dataset.regtab, id));
+      });
     }, 0);
+  },
+
+  // 캘린더 등록 모달 탭 전환 (새 일정 생성 ↔ 기존 일정 연결)
+  _switchRegTab(tab, meetingId) {
+    const isLink = tab === 'link';
+    document.querySelectorAll('.ml-cal-tab').forEach(t => {
+      const on = t.dataset.regtab === tab;
+      t.classList.toggle('active', on);
+      t.style.borderBottomColor = on ? 'var(--oci-red)' : 'transparent';
+      t.style.color = on ? 'var(--oci-red)' : 'var(--text-3)';
+    });
+    const paneNew = document.getElementById('ml-cal-pane-new');
+    const paneLink = document.getElementById('ml-cal-pane-link');
+    const regBtn = document.getElementById('ml-cal-register-btn');
+    if (paneNew) paneNew.style.display = isLink ? 'none' : '';
+    if (paneLink) paneLink.style.display = isLink ? '' : 'none';
+    if (regBtn) regBtn.style.display = isLink ? 'none' : ''; // 연결 탭은 항목 클릭으로 즉시 연결
+    if (isLink && !this._linkEventsLoaded) this._loadLinkableEvents(meetingId);
+  },
+
+  // 기존 캘린더 일정 목록 로드 + 검색 + 클릭 연결
+  async _loadLinkableEvents(meetingId) {
+    this._linkEventsLoaded = true;
+    const listEl = document.getElementById('ml-cal-evt-list');
+    let events = [];
+    try {
+      const r = await API.get('/calendar/events');
+      events = (r.data || []).slice().sort((a, b) =>
+        String(b.start_datetime || '').localeCompare(String(a.start_datetime || ''))
+      );
+    } catch (_) {
+      events = [];
+    }
+    const rowsHtml = list =>
+      list.length
+        ? list
+            .map(
+              e => `<div class="ml-evt-item" data-eid="${e.id}" style="padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer">
+              <div style="font-weight:600;font-size:13px;color:var(--text-1)">${esc(e.title || '(제목 없음)')}</div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:2px">${esc(Fmt.date(e.start_datetime))}${e.customer_name ? ' · ' + esc(e.customer_name) : ''}${e.event_type ? ' · ' + esc(e.event_type) : ''}${e.meeting_id ? ' · 이미 회의록 연결됨' : ''}</div>
+            </div>`
+            )
+            .join('')
+        : '<div style="padding:16px;text-align:center;color:var(--text-3);font-size:12px">일정이 없습니다</div>';
+    if (listEl) listEl.innerHTML = rowsHtml(events);
+    const searchEl = document.getElementById('ml-cal-evt-search');
+    searchEl?.addEventListener('input', () => {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = q
+        ? events.filter(
+            e =>
+              (e.title || '').toLowerCase().includes(q) ||
+              (e.customer_name || '').toLowerCase().includes(q)
+          )
+        : events;
+      if (listEl) listEl.innerHTML = rowsHtml(filtered);
+    });
+    listEl?.addEventListener('click', async ev => {
+      const item = ev.target.closest('.ml-evt-item');
+      if (!item) return;
+      const eid = parseInt(item.dataset.eid, 10);
+      try {
+        await API.meetings.linkCalendar(meetingId, eid);
+        Toast.success('기존 일정에 연결되었습니다');
+        Modal.close();
+        this.showDetail(meetingId);
+      } catch (e) {
+        Toast.error('연결 실패: ' + (e.message || e));
+      }
+    });
   },
 
   _buildDealOptions(matchedLeads) {

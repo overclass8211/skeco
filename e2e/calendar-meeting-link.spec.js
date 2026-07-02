@@ -160,3 +160,54 @@ test('영업캘린더 — 완료 일정에서 회의록 연결/해제 (Phase 2)'
     }
   }, setup);
 });
+
+test('회의록 → 기존 일정에 연결 (Phase 3)', async ({ page }) => {
+  const tag = '__P3E2E__' + Date.now();
+
+  const setup = await page.evaluate(async t => {
+    const today = new Date().toISOString().slice(0, 10);
+    const ev = await API.post('/calendar/events', {
+      title: t + ' 일정',
+      start_datetime: today + ' 14:00:00',
+      end_datetime: today + ' 15:00:00',
+      event_type: '영업방문',
+      status: 'completed',
+      customer_name: 'AMD',
+    });
+    const m = await API.meetings.create({
+      title: t + ' 회의록',
+      meeting_date: today,
+      summary_md: '<blockquote>요약</blockquote>',
+      customer_name: 'AMD',
+      source: 'manual',
+    });
+    return { eventId: ev.data ? ev.data.id : ev.id, meetingId: m.id };
+  }, tag);
+  expect(setup.eventId).toBeTruthy();
+
+  // 회의록 목록 → 상세 → 캘린더 등록 모달
+  await page.evaluate(() => App.navigate('meeting-list'));
+  await page.waitForSelector('#ml-list', { timeout: 15000 });
+  await page.evaluate(id => MeetingListPage.showDetail(id), setup.meetingId);
+  await page.locator('#ml-reg-cal-btn').click();
+
+  // "기존 일정에 연결" 탭 → 검색 → 선택
+  await page.locator('.ml-cal-tab[data-regtab="link"]').click();
+  await expect(page.locator('#ml-cal-pane-link')).toBeVisible();
+  await page.locator('#ml-cal-evt-search').fill(tag);
+  await page.locator('.ml-evt-item', { hasText: `${tag} 일정` }).first().click();
+
+  // DB 반영 확인 (양방향)
+  await page.waitForTimeout(800);
+  const linked = await page.evaluate(async s => {
+    const ev = await API.get(`/calendar/events/${s.eventId}`);
+    return { meetingId: (ev.data || ev).meeting_id };
+  }, setup);
+  expect(linked.meetingId).toBe(setup.meetingId);
+
+  // 정리
+  await page.evaluate(async s => {
+    try { await API.del(`/calendar/events/${s.eventId}`); } catch (_) { /* noop */ }
+    try { await API.meetings.delete(s.meetingId); } catch (_) { /* noop */ }
+  }, setup);
+});
