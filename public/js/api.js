@@ -580,6 +580,9 @@ const API = {
       return API.post('/meeting/summarize', body);
     },
     registerCalendar: (id, body) => API.post(`/meetings/${id}/register-calendar`, body),
+    // 기존 일정 ↔ 회의록 양방향 연결/해제 (calendar_event_id: number|null)
+    linkCalendar: (id, calendar_event_id) =>
+      API.put(`/meetings/${id}/link-calendar`, { calendar_event_id }),
     // transcribe 는 multipart 라 fetch 직접 사용
   },
 

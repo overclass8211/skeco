@@ -13,9 +13,12 @@ async function _eventsHandler(req, res) {
              act.activity_type AS linked_activity_type,
              act.title        AS linked_activity_title,
              act.performed_by AS linked_activity_performed_by,
-             tm2.name         AS linked_activity_performer
+             tm2.name         AS linked_activity_performer,
+             mm.id            AS meeting_id,
+             mm.title         AS meeting_title
       FROM calendar_events e
       LEFT JOIN team_members t   ON e.assigned_to = t.id
+      LEFT JOIN meeting_minutes mm ON mm.calendar_event_id = e.id
       LEFT JOIN (
         SELECT a.id, a.calendar_event_id, a.activity_type, a.title, a.performed_by
         FROM activities a
@@ -61,9 +64,12 @@ router.get('/events/:id', async (req, res) => {
              act.activity_type AS linked_activity_type,
              act.title        AS linked_activity_title,
              act.performed_by AS linked_activity_performed_by,
-             tm2.name         AS linked_activity_performer
+             tm2.name         AS linked_activity_performer,
+             mm.id            AS meeting_id,
+             mm.title         AS meeting_title
       FROM calendar_events e
       LEFT JOIN team_members t   ON e.assigned_to = t.id
+      LEFT JOIN meeting_minutes mm ON mm.calendar_event_id = e.id
       LEFT JOIN (
         SELECT a.id, a.calendar_event_id, a.activity_type, a.title, a.performed_by
         FROM activities a WHERE a.calendar_event_id IS NOT NULL GROUP BY a.calendar_event_id

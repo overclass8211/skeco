@@ -107,6 +107,42 @@ describe('Meetings API', () => {
     await pool.query('DELETE FROM meeting_minutes WHERE id=?', [id]);
   });
 
+  it('PUT /:id/link-calendar — 기존 일정 ↔ 회의록 연결/해제 + 캘린더 JOIN 노출', async () => {
+    const m = await api()
+      .post('/api/meetings')
+      .send({ title: '__TEST__ 링크회의', meeting_date: '2026-07-02', summary_md: '## x', source: 'manual' });
+    const mid = m.body.id;
+    const [ev] = await pool.query(
+      "INSERT INTO calendar_events (title, start_datetime, event_type, status) VALUES ('__TEST__ 링크일정','2026-07-02 10:00:00','미팅','completed')"
+    );
+    const eid = ev.insertId;
+
+    // 연결
+    const link = await api().put(`/api/meetings/${mid}/link-calendar`).send({ calendar_event_id: eid });
+    expect(link.status).toBe(200);
+    const [[mrow]] = await pool.query('SELECT calendar_event_id FROM meeting_minutes WHERE id=?', [mid]);
+    expect(mrow.calendar_event_id).toBe(eid);
+    const [[erow]] = await pool.query('SELECT description FROM calendar_events WHERE id=?', [eid]);
+    expect(erow.description).toContain(`meeting:${mid}`);
+
+    // 캘린더 이벤트 응답에 meeting_id/meeting_title 노출
+    const cal = await api().get(`/api/calendar/events/${eid}`);
+    expect(cal.status).toBe(200);
+    expect(cal.body.data.meeting_id).toBe(mid);
+    expect(cal.body.data.meeting_title).toBe('__TEST__ 링크회의');
+
+    // 해제
+    const unlink = await api().put(`/api/meetings/${mid}/link-calendar`).send({ calendar_event_id: null });
+    expect(unlink.status).toBe(200);
+    const [[m2]] = await pool.query('SELECT calendar_event_id FROM meeting_minutes WHERE id=?', [mid]);
+    expect(m2.calendar_event_id).toBeNull();
+    const [[e2]] = await pool.query('SELECT description FROM calendar_events WHERE id=?', [eid]);
+    expect(e2.description || '').not.toContain('meeting:');
+
+    await pool.query('DELETE FROM calendar_events WHERE id=?', [eid]);
+    await pool.query('DELETE FROM meeting_minutes WHERE id=?', [mid]);
+  });
+
   it('DELETE /:id — 회의록 삭제', async () => {
     const res = await api().delete(`/api/meetings/${createdMeetingId}`);
     expect(res.status).toBe(200);

@@ -559,5 +559,76 @@ router.post('/:id/register-calendar', async (req, res) => {
   }
 });
 
+// ── PUT /:id/link-calendar — 기존 일정 ↔ 회의록 양방향 연결/해제 ──
+// body: { calendar_event_id: number|null }
+//  - 단일 소스: meeting_minutes.calendar_event_id (회의:일정 = 1:1)
+//  - 일정 description 의 "[회의록 상세보기] meeting:N" 태그를 동기화(캘린더 링크 UI 호환)
+router.put('/:id/link-calendar', async (req, res) => {
+  try {
+    const meetingId = parseInt(req.params.id, 10);
+    const raw = req.body ? req.body.calendar_event_id : null;
+    const eventId = raw === null || raw === undefined || raw === '' ? null : parseInt(raw, 10);
+    if (!meetingId) return res.status(400).json({ success: false, error: '회의록 ID 오류' });
+
+    const [[meeting]] = await pool.query(
+      'SELECT id, calendar_event_id FROM meeting_minutes WHERE id=?',
+      [meetingId]
+    );
+    if (!meeting) return res.status(404).json({ success: false, error: '회의록 없음' });
+
+    // 회의록 링크 태그(임의 meeting id) 제거용
+    const ANY_TAG = /\n*\[회의록 상세보기\]\s*meeting:\d+/g;
+    const stripTag = async evId => {
+      if (!evId) return;
+      const [[ev]] = await pool.query('SELECT id, description FROM calendar_events WHERE id=?', [
+        evId,
+      ]);
+      if (ev) {
+        const cleaned = (ev.description || '').replace(ANY_TAG, '').trim();
+        await pool.query('UPDATE calendar_events SET description=? WHERE id=?', [
+          cleaned || null,
+          evId,
+        ]);
+      }
+    };
+
+    // 기존에 이 회의록이 붙어 있던 일정의 태그 정리
+    if (meeting.calendar_event_id && meeting.calendar_event_id !== eventId) {
+      await stripTag(meeting.calendar_event_id);
+    }
+
+    // 완전 해제
+    if (eventId === null) {
+      await pool.query('UPDATE meeting_minutes SET calendar_event_id=NULL WHERE id=?', [meetingId]);
+      return res.json({ success: true, data: { meeting_id: meetingId, calendar_event_id: null } });
+    }
+
+    // 대상 일정 확인
+    const [[ev]] = await pool.query('SELECT id, description FROM calendar_events WHERE id=?', [
+      eventId,
+    ]);
+    if (!ev) return res.status(404).json({ success: false, error: '일정 없음' });
+
+    // 1:1 보장 — 이 일정에 붙어 있던 다른 회의록 링크 해제
+    await pool.query(
+      'UPDATE meeting_minutes SET calendar_event_id=NULL WHERE calendar_event_id=? AND id<>?',
+      [eventId, meetingId]
+    );
+    // 회의록 → 일정 연결
+    await pool.query('UPDATE meeting_minutes SET calendar_event_id=? WHERE id=?', [
+      eventId,
+      meetingId,
+    ]);
+    // 일정 description 태그 동기화(기존 태그 제거 후 현재 회의록 태그 추가)
+    const base = (ev.description || '').replace(ANY_TAG, '').trim();
+    const desc = (base ? base + '\n\n' : '') + `[회의록 상세보기] meeting:${meetingId}`;
+    await pool.query('UPDATE calendar_events SET description=? WHERE id=?', [desc, eventId]);
+
+    res.json({ success: true, data: { meeting_id: meetingId, calendar_event_id: eventId } });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
 // ── 익스포트 (xlsx/csv/json) ────────────────────────────────
 module.exports = router;
