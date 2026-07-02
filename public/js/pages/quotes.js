@@ -1496,6 +1496,14 @@ const QuotesPage = (() => {
     const _ps = s => esc(String(s === null || s === undefined ? '' : s)).replace(/ /g, '\u00A0');
     const krw = n => '₩' + _fmtKRW(n);
 
+    // 고객사 상세(App.customers 캐시) — 표준 견적서 수신처 정보 자동 기재
+    const _cust =
+      ((typeof App !== 'undefined' && App.customers) || []).find(
+        c => (q.customer_id && c.id === q.customer_id) || c.name === q.customer_name
+      ) || {};
+    const _custContact = q.customer_contact || _cust.contact_person || '';
+    const _custPos = _cust.contact_position || '';
+
     const subtotal = items.reduce((s, it) => s + (Number(it.proposed_amount) || 0), 0);
     const vatAmount =
       Number(q.vat_amount) || (vatIncluded ? Math.round(subtotal * 0.1 * 100) / 100 : 0);
@@ -1509,9 +1517,9 @@ const QuotesPage = (() => {
     return `
       <div style="${outerStyle}">
         <!-- 헤더 -->
-        <div style="border-bottom:2px solid #E63329;padding-bottom:14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end">
+        <div style="border-bottom:2px solid #111827;padding-bottom:14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end">
           <div>
-            <h1 style="margin:0 0 4px;color:#E63329;font-size:26px;font-weight:700;letter-spacing:0;word-spacing:0.1em">${_ps('견   적   서')}</h1>
+            <h1 style="margin:0 0 4px;color:#111827;font-size:26px;font-weight:700;letter-spacing:0.14em;word-spacing:0.1em">${_ps('견   적   서')}</h1>
             <div style="font-size:11px;color:#666">${_ps('Quotation')}</div>
           </div>
           <div style="text-align:right;font-size:12px;color:#666">
@@ -1526,17 +1534,21 @@ const QuotesPage = (() => {
           <tr>
             <!-- 좌측: 고객사 -->
             <td style="width:50%;vertical-align:top;padding:0 6px 0 0">
-              <div style="border:1px solid #e5e7eb;border-top:3px solid #1664E5;padding:10px 14px;background:#fff;height:100%;box-sizing:border-box">
-                <div style="font-size:11px;color:#1664E5;font-weight:700;margin-bottom:6px;letter-spacing:0.04em">${_ps('고객사 (Customer)')}</div>
-                <div style="margin-bottom:4px"><strong style="font-size:14px">${_ps(q.customer_name || '-')}</strong></div>
-                ${q.customer_contact ? `<div style="font-size:11px;color:#555">${_ps('담당자:')} ${_ps(q.customer_contact)}</div>` : ''}
+              <div style="border:1px solid #e5e7eb;border-top:3px solid #9ca3af;padding:10px 14px;background:#fff;height:100%;box-sizing:border-box">
+                <div style="font-size:11px;color:#374151;font-weight:700;margin-bottom:6px;letter-spacing:0.04em">${_ps('고객사 (Customer)')}</div>
+                <div style="margin-bottom:4px"><strong style="font-size:14px;color:#111827">${_ps(q.customer_name || '-')}</strong></div>
+                ${_cust.business_no ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('사업자등록번호:')} ${_ps(_cust.business_no)}</div>` : ''}
+                ${_cust.address ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('주소:')} ${_ps(_cust.address)}</div>` : ''}
+                ${_custContact ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('담당자:')} ${_ps(_custContact)}${_custPos ? _ps(' (' + _custPos + ')') : ''}</div>` : ''}
+                ${_cust.phone ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('연락처:')} ${_ps(_cust.phone)}</div>` : ''}
+                ${_cust.email ? `<div style="font-size:11px;color:#555">${_ps(_cust.email)}</div>` : ''}
               </div>
             </td>
             <!-- 우측: 공급사 -->
             <td style="width:50%;vertical-align:top;padding:0 0 0 6px">
-              <div style="border:1px solid #e5e7eb;border-top:3px solid #E63329;padding:10px 14px;background:#fff;height:100%;box-sizing:border-box">
-                <div style="font-size:11px;color:#E63329;font-weight:700;margin-bottom:6px;letter-spacing:0.04em">${_ps('공급사 (Supplier)')}</div>
-                <div style="margin-bottom:4px"><strong style="font-size:14px">${_ps(q.supplier_company_name || '-')}</strong></div>
+              <div style="border:1px solid #e5e7eb;border-top:3px solid #374151;padding:10px 14px;background:#fff;height:100%;box-sizing:border-box">
+                <div style="font-size:11px;color:#374151;font-weight:700;margin-bottom:6px;letter-spacing:0.04em">${_ps('공급사 (Supplier)')}</div>
+                <div style="margin-bottom:4px"><strong style="font-size:14px;color:#111827">${_ps(q.supplier_company_name || '-')}</strong></div>
                 ${q.supplier_address ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps(q.supplier_address)}</div>` : ''}
                 ${q.supplier_business_no ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('사업자등록번호:')} ${_ps(q.supplier_business_no)}</div>` : ''}
                 ${q.supplier_ceo ? `<div style="font-size:11px;color:#555;margin-bottom:2px">${_ps('대표자:')} ${_ps(q.supplier_ceo)}</div>` : ''}
@@ -1549,7 +1561,7 @@ const QuotesPage = (() => {
         </table>
 
         <!-- 안내문 + 견적명 -->
-        <div style="text-align:center;padding:10px 0;margin:8px 0;font-size:13px;font-weight:600;color:#1f2937;border:1px solid #e5e7eb;background:#fffbeb">
+        <div style="text-align:center;padding:10px 0;margin:8px 0;font-size:13px;font-weight:600;color:#111827;border:1px solid #e5e7eb;background:#f9fafb;letter-spacing:0.02em">
           ${_ps('아래와 같이 견적 합니다.')}
         </div>
         <div style="margin:10px 0 8px;font-size:12px;color:#555">
@@ -1561,16 +1573,16 @@ const QuotesPage = (() => {
         <!-- 품목 테이블 -->
         <table style="width:100%;border-collapse:collapse;font-size:11px">
           <thead>
-            <tr style="background:#E63329;color:#fff">
-              <th style="padding:8px 6px;border:1px solid #c52a23;width:30px">#</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:left">${_ps(cols.item_name)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:left;width:90px">${_ps(cols.spec)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:right;width:90px">${_ps(cols.unit_price)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:right;width:60px">${_ps(cols.discount_pct)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:right;width:100px">${_ps(cols.supply_price)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:right;width:60px">${_ps(cols.quantity)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:right;width:120px">${_ps(cols.proposed_amount)}</th>
-              <th style="padding:8px 6px;border:1px solid #c52a23;text-align:left">${_ps(cols.remark)}</th>
+            <tr style="background:#374151;color:#fff">
+              <th style="padding:8px 6px;border:1px solid #4b5563;width:30px">#</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:left">${_ps(cols.item_name)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:left;width:90px">${_ps(cols.spec)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:right;width:90px">${_ps(cols.unit_price)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:right;width:60px">${_ps(cols.discount_pct)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:right;width:100px">${_ps(cols.supply_price)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:right;width:60px">${_ps(cols.quantity)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:right;width:120px">${_ps(cols.proposed_amount)}</th>
+              <th style="padding:8px 6px;border:1px solid #4b5563;text-align:left">${_ps(cols.remark)}</th>
             </tr>
           </thead>
           <tbody>
@@ -1608,9 +1620,9 @@ const QuotesPage = (() => {
               <td style="padding:6px 14px;color:#666;text-align:right">${_ps(vatIncluded ? '부가세 (10% 가산):' : '부가세 (미포함):')}</td>
               <td style="padding:6px 14px;text-align:right;font-weight:500;background:#f9fafb">${_ps(krw(vatAmount))}</td>
             </tr>
-            <tr style="border-top:2px solid #E63329">
-              <td style="padding:10px 14px;font-weight:700;text-align:right">${_ps('총합계:')}</td>
-              <td style="padding:10px 14px;text-align:right;font-weight:700;color:#E63329;font-size:15px;background:#fff5f5">${_ps(krw(totalAmount))}</td>
+            <tr style="border-top:2px solid #111827">
+              <td style="padding:10px 14px;font-weight:700;text-align:right;color:#111827">${_ps('총합계:')}</td>
+              <td style="padding:10px 14px;text-align:right;font-weight:700;color:#111827;font-size:15px;background:#f3f4f6">${_ps(krw(totalAmount))}</td>
             </tr>
           </table>
         </div>
