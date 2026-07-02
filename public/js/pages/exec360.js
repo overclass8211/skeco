@@ -90,6 +90,11 @@ const Exec360Page = {
         .ex-brief-t{font-size:13px;font-weight:700;color:var(--text-1)}
         .ex-brief-when{font-size:11px;color:var(--text-3)}
         .ex-brief-stale{font-size:10px;font-weight:700;color:#b45309;background:rgba(245,156,0,.14);border-radius:6px;padding:2px 7px}
+        /* AI 브리핑 생성 버튼 — 임원 가독성 위해 크고 눈에 띄게 */
+        .ex-brief-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;font-size:14px;font-weight:700;border:none;border-radius:10px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c4dff,#1664e5);box-shadow:0 2px 10px rgba(22,100,229,.28);transition:transform .12s,box-shadow .12s,filter .12s;white-space:nowrap}
+        .ex-brief-btn:hover{filter:brightness(1.06);box-shadow:0 5px 16px rgba(22,100,229,.38);transform:translateY(-1px)}
+        .ex-brief-btn:active{transform:translateY(0)}
+        .ex-brief-btn svg{width:18px;height:18px;flex-shrink:0}
         .ex-brief-hl{font-size:15px;font-weight:700;color:var(--text-1);line-height:1.5;margin-bottom:10px}
         .ex-brief-ul{margin:0 0 10px;padding-left:18px;line-height:1.7;font-size:13px;color:var(--text-2)}
         .ex-brief-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
@@ -819,9 +824,9 @@ const Exec360Page = {
         <span class="ex-brief-t">AI 임원 브리핑</span>
         ${when ? `<span class="ex-brief-when">생성 시점 · ${esc(when)}${ago ? ` (${esc(ago)})` : ''}</span>` : '<span class="ex-brief-when">아직 생성 안 됨</span>'}
         ${stale ? '<span class="ex-brief-stale">갱신 권장</span>' : ''}
-        <button class="btn btn-sm ${b ? 'btn-ghost' : 'btn-primary'}" id="ex-brief-gen" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px" title="AI가 전사 현황을 요약한 오늘의 브리핑을 생성합니다">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
-          <span>나우 브리프</span>
+        <button class="ex-brief-btn" id="ex-brief-gen" style="margin-left:auto" title="AI가 전사 현황을 요약한 오늘의 브리핑을 생성합니다">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
+          <span>${b ? '브리핑 새로고침' : 'AI 브리핑 생성'}</span>
         </button>
       </div>`;
     el.innerHTML = `<div class="ex-brief">${header}${
