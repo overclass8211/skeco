@@ -766,3 +766,49 @@ test('🐛 회귀 — 영업리드 Combobox: 1글자 입력 시 dropdown 정상 
   // 입력값 자체는 유지됨
   await expect(page.locator('#qt-f-lead-input')).toHaveValue('테');
 });
+
+test('🐛 회귀 — 견적 미리보기 공급사가 관리자 [공급사 기본 정보] 를 반영(스냅샷 override)', async ({
+  page,
+}) => {
+  await page.goto('/#quotes');
+  await page.waitForSelector('#qt-new-btn', { timeout: 15000 });
+  await page.waitForLoadState('networkidle');
+
+  // 관리자 공급사 회사명(현재 설정값) 확보
+  const adminCompany = await page.evaluate(async () => {
+    const s = await API.get('/admin/settings');
+    return s?.data?.quote_supplier_company_name || '';
+  });
+  test.skip(!adminCompany, '관리자 공급사 기본 정보 미설정 — 검증 생략');
+
+  // 옛 스냅샷(__E2ESNAP__)을 가진 견적 생성
+  const created = await page.evaluate(async () => {
+    const r = await API.quotes.create({
+      name: 'E2E 공급사 오버레이',
+      customer_name: '__E2ECUST__',
+      quote_date: new Date().toISOString().slice(0, 10),
+      supplier_company_name: '__E2ESNAP__회사',
+      sales_rep_email: 'e2eold@old.example',
+      items: [{ item_name: '샘플', unit_price: 1000, quantity: 1 }],
+    });
+    return { id: r.id || r.data?.id };
+  });
+  expect(created.id).toBeTruthy();
+
+  // 미리보기 열기 → 공급사는 관리자 설정값, 스냅샷은 사라짐
+  await page.evaluate(id => window.QuotesPage._openPreview(id), created.id);
+  const area = page.locator('#qt-preview-area');
+  await expect(area).toBeVisible({ timeout: 5000 });
+  await expect(area).toContainText(adminCompany);
+  await expect(area).not.toContainText('__E2ESNAP__');
+  await expect(area).not.toContainText('e2eold@old.example');
+
+  // 정리
+  await page.evaluate(async id => {
+    try {
+      await API.quotes.delete(id);
+    } catch (_) {
+      /* noop */
+    }
+  }, created.id);
+});

@@ -121,8 +121,8 @@ const QuotesPage = (() => {
 
   // Step 2: system_settings 에서 공급사 기본값 fetch — 모듈 시작 시 1회 (캐시)
   let _settingsSupplierCache = null;
-  async function _fetchSupplierFromSettings() {
-    if (_settingsSupplierCache) return _settingsSupplierCache;
+  async function _fetchSupplierFromSettings(force = false) {
+    if (_settingsSupplierCache && !force) return _settingsSupplierCache;
     try {
       const res = await API.get('/admin/settings');
       const data = res?.data || {};
@@ -139,13 +139,25 @@ const QuotesPage = (() => {
     }
   }
 
-  // 우선순위 병합: localStorage → settings (LS 비어있는 키만 settings 로 보완)
+  // 우선순위 병합: settings(관리자 기본 정보) → localStorage (설정이 비어있는 키만 LS 로 보완)
+  // 회사 공급사 정보는 관리자 [공급사 기본 정보] 가 단일 소스여야 함 → 설정을 우선한다.
   function _mergeSupplierInfo(lsInfo, settingsInfo) {
     const merged = {};
     SUPPLIER_KEYS.forEach(k => {
-      merged[k] = (lsInfo && lsInfo[k]) || (settingsInfo && settingsInfo[k]) || '';
+      merged[k] = (settingsInfo && settingsInfo[k]) || (lsInfo && lsInfo[k]) || '';
     });
     return merged;
+  }
+
+  // 미리보기/PDF 출력용: 견적의 저장 스냅샷 위에 관리자 설정을 덮어써
+  // 항상 최신 공급사 기본 정보가 표시되도록 한다(관리자 화면과 동일 보장).
+  function _overlaySupplier(quote, settingsInfo) {
+    if (!settingsInfo) return quote;
+    const q = { ...quote };
+    SUPPLIER_KEYS.forEach(k => {
+      if (settingsInfo[k]) q[k] = settingsInfo[k];
+    });
+    return q;
   }
 
   // 인스턴스 정리 (모달 닫힘 시)
@@ -1632,6 +1644,8 @@ const QuotesPage = (() => {
       Toast.error('견적 정보 불러오기 실패: ' + (err.message || err));
       return;
     }
+    // 관리자 [공급사 기본 정보] 를 항상 반영 (스냅샷보다 우선)
+    quote = _overlaySupplier(quote, await _fetchSupplierFromSettings(true));
     Modal.open({
       title: `👁 미리보기 — ${esc(quote.quote_no || '')}`,
       width: 1180,
@@ -1653,7 +1667,8 @@ const QuotesPage = (() => {
   async function _exportPdf(id) {
     try {
       const res = await API.quotes.get(id);
-      await _exportPdfFromQuote(res.data);
+      const quote = _overlaySupplier(res.data, await _fetchSupplierFromSettings(true));
+      await _exportPdfFromQuote(quote);
     } catch (err) {
       Toast.error('견적 정보 불러오기 실패: ' + (err.message || err));
     }
