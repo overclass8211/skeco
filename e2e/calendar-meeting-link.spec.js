@@ -96,3 +96,67 @@ test('영업캘린더 — 회의록 연동 링크 + 계획 정리 + 참조 보�
     { calEventId: setup.calEventId, meetingId: setup.meetingId }
   );
 });
+
+test('영업캘린더 — 완료 일정에서 회의록 연결/해제 (Phase 2)', async ({ page }) => {
+  const tag = '__P2E2E__' + Date.now();
+
+  // 완료 일정 + 회의록 생성 (API)
+  const setup = await page.evaluate(async t => {
+    const today = new Date().toISOString().slice(0, 10);
+    const ev = await API.post('/calendar/events', {
+      title: t + ' 일정',
+      start_datetime: today + ' 10:00:00',
+      end_datetime: today + ' 11:00:00',
+      event_type: '미팅',
+      status: 'completed',
+      customer_name: 'AMD',
+    });
+    const m = await API.meetings.create({
+      title: t + ' 회의록',
+      meeting_date: today,
+      summary_md: '<blockquote>요약</blockquote>',
+      customer_name: 'AMD',
+      source: 'manual',
+    });
+    return { eventId: ev.data ? ev.data.id : ev.id, meetingId: m.id };
+  }, tag);
+  expect(setup.eventId).toBeTruthy();
+
+  // 캘린더에서 완료 일정 열기
+  await page.evaluate(() => App.navigate('calendar'));
+  await page.waitForSelector('.fc-event', { timeout: 15000 });
+  await page.locator('.fc-event', { hasText: `${tag} 일정` }).first().click();
+
+  // 완료 상태 → [＋ 회의록 연결] 노출
+  const linkBtn = page.locator('#cal-meeting-link-btn');
+  await expect(linkBtn).toBeVisible({ timeout: 5000 });
+
+  // 피커 → 검색 → 선택
+  await linkBtn.click();
+  await page.locator('#mp-search').fill(tag);
+  await page.locator('.mp-item', { hasText: `${tag} 회의록` }).first().click();
+
+  // 재오픈된 모달: 연결된 회의록 링크 + 해제 버튼
+  await expect(page.locator('#cal-nav-meeting')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#cal-linked-meeting-title')).toHaveText(`${tag} 회의록`);
+  await expect(page.locator('#cal-meeting-unlink')).toBeVisible();
+
+  // 연결 해제 → [＋ 회의록 연결] 재노출
+  await page.locator('#cal-meeting-unlink').click();
+  await expect(page.locator('#cal-meeting-link-btn')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#cal-nav-meeting')).toHaveCount(0);
+
+  // 정리
+  await page.evaluate(async s => {
+    try {
+      await API.del(`/calendar/events/${s.eventId}`);
+    } catch (_) {
+      /* noop */
+    }
+    try {
+      await API.meetings.delete(s.meetingId);
+    } catch (_) {
+      /* noop */
+    }
+  }, setup);
+});

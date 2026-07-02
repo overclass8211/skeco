@@ -127,6 +127,11 @@ const CalendarPage = (() => {
       t.classList.toggle('on', done);
       t.setAttribute('aria-checked', String(done));
       t.querySelector('.cal-toggle-text').textContent = done ? '완료' : '계획';
+      // 완료 상태일 때만 [회의록 연결] 버튼 노출 (미연결 시)
+      const linkBtn = document.getElementById('cal-meeting-link-btn');
+      const linkHint = document.getElementById('cal-meeting-link-hint');
+      if (linkBtn) linkBtn.style.display = done ? '' : 'none';
+      if (linkHint) linkHint.style.display = done ? 'none' : '';
     };
     sync();
     t.addEventListener('click', () => {
@@ -191,9 +196,10 @@ const CalendarPage = (() => {
       : d._endDate || (d._end ? d._end.slice(0, 10) : '');
     const sTime = _hhmm(d.start_datetime, d._start ? d._start.slice(11, 16) : '09:00');
     const eTime = _hhmm(d.end_datetime, d._end ? d._end.slice(11, 16) : '10:00');
-    // 연결된 회의록 참조 — 계획 본문에서 분리(표시는 링크로, 저장 시 재부착)
+    // 연결된 회의록 — Phase 1 JOIN(meeting_id/title) 우선, 없으면 계획 본문 태그 파싱
     const _meetingMatch = (d.description || '').match(/\[회의록 상세보기\]\s*meeting:(\d+)/);
-    const _meetingId = _meetingMatch ? _meetingMatch[1] : '';
+    const _meetingId = d.meeting_id || (_meetingMatch ? _meetingMatch[1] : '');
+    const _meetingTitle = d.meeting_title || '';
     const _cleanDesc = (d.description || '')
       .replace(/\n?\[회의록 상세보기\]\s*meeting:\d+/, '')
       .trim();
@@ -293,15 +299,23 @@ const CalendarPage = (() => {
           </div>
         </div>
         ${
-          _meetingId
+          d.id
             ? `<div class="form-row" id="cal-linked-meeting-row" style="margin-top:2px">
             <label class="form-label">연결된 회의록</label>
-            <a id="cal-nav-meeting" class="cal-detail-nav" data-meeting-id="${esc(_meetingId)}"
-               style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--oci-red);cursor:pointer;text-decoration:none">
-              <span style="font-size:14px">📋</span>
-              <span id="cal-linked-meeting-title">회의록 상세보기</span>
-              <span style="opacity:.7">›</span>
-            </a>
+            <div id="cal-meeting-link-area" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${
+                _meetingId
+                  ? `<a id="cal-nav-meeting" class="cal-detail-nav" data-meeting-id="${esc(_meetingId)}"
+                       style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--oci-red);cursor:pointer;text-decoration:none">
+                      <span style="font-size:14px">📋</span>
+                      <span id="cal-linked-meeting-title">${esc(_meetingTitle || '회의록 상세보기')}</span>
+                      <span style="opacity:.7">›</span>
+                    </a>
+                    <button type="button" class="btn btn-ghost btn-sm" id="cal-meeting-unlink" data-meeting-id="${esc(_meetingId)}" data-event-id="${esc(d.id)}">연결 해제</button>`
+                  : `<button type="button" class="btn btn-ghost btn-sm" id="cal-meeting-link-btn" data-event-id="${esc(d.id)}" style="${status === 'completed' ? '' : 'display:none'}">＋ 회의록 연결</button>
+                     <span id="cal-meeting-link-hint" style="font-size:11px;color:var(--text-3);${status === 'completed' ? 'display:none' : ''}">완료 상태에서 회의록을 연결할 수 있습니다</span>`
+              }
+            </div>
           </div>`
             : ''
         }
@@ -348,6 +362,100 @@ const CalendarPage = (() => {
           MeetingListPage.showDetail(parseInt(mid, 10));
       }, 400);
     });
+    // [＋ 회의록 연결] → 회의록 선택 피커
+    document.getElementById('cal-meeting-link-btn')?.addEventListener('click', () => {
+      const eid = document.getElementById('cal-meeting-link-btn')?.dataset.eventId;
+      if (eid) _openMeetingPicker(parseInt(eid, 10));
+    });
+    // [연결 해제]
+    document.getElementById('cal-meeting-unlink')?.addEventListener('click', async () => {
+      const btn = document.getElementById('cal-meeting-unlink');
+      const mid = parseInt(btn?.dataset.meetingId, 10);
+      const eid = parseInt(btn?.dataset.eventId, 10);
+      if (!mid) return;
+      try {
+        await API.meetings.linkCalendar(mid, null);
+        Toast.success?.('회의록 연결이 해제되었습니다');
+        await _reopenEvent(eid);
+      } catch (e) {
+        Toast.error?.('연결 해제 실패: ' + (e.message || e));
+      }
+    });
+  }
+
+  // 링크/해제 후 최신 이벤트로 수정 모달 재오픈 + 캘린더 갱신
+  async function _reopenEvent(eventId) {
+    calendar?.refetchEvents();
+    if (!eventId) {
+      Modal.close();
+      return;
+    }
+    try {
+      const r = await API.get(`/calendar/events/${eventId}`);
+      Modal.close();
+      setTimeout(() => openEditModal(r.data || r), 60);
+    } catch (_) {
+      Modal.close();
+    }
+  }
+
+  // 회의록 선택 피커 — 목록/검색 후 기존 일정에 연결
+  async function _openMeetingPicker(eventId) {
+    let meetings = [];
+    try {
+      const r = await API.meetings.list();
+      meetings = r.data || [];
+    } catch (_) {
+      meetings = [];
+    }
+    const rowsHtml = list =>
+      list.length
+        ? list
+            .map(
+              m => `<div class="mp-item" data-mid="${m.id}" style="padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer">
+              <div style="font-weight:600;font-size:13px;color:var(--text-1)">${esc(m.title || '(제목 없음)')}</div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:2px">${esc(Fmt.date(m.meeting_date))}${m.customer_name ? ' · ' + esc(m.customer_name) : ''}${m.calendar_event_id ? ' · 이미 연결됨' : ''}</div>
+            </div>`
+            )
+            .join('')
+        : '<div style="padding:20px;text-align:center;color:var(--text-3);font-size:12px">회의록이 없습니다</div>';
+
+    Modal.open({
+      title: '회의록 연결',
+      width: 520,
+      body: `
+        <input class="form-input" id="mp-search" placeholder="회의록 제목 / 고객사 검색" style="margin-bottom:10px">
+        <div id="mp-list" style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">${rowsHtml(meetings)}</div>`,
+      footer: `<button class="btn btn-ghost" id="mp-cancel">취소</button>`,
+      bind: { '#mp-cancel': () => Modal.close() },
+    });
+    setTimeout(() => {
+      const searchEl = document.getElementById('mp-search');
+      const listEl = document.getElementById('mp-list');
+      searchEl?.addEventListener('input', () => {
+        const q = searchEl.value.trim().toLowerCase();
+        const filtered = q
+          ? meetings.filter(
+              m =>
+                (m.title || '').toLowerCase().includes(q) ||
+                (m.customer_name || '').toLowerCase().includes(q)
+            )
+          : meetings;
+        listEl.innerHTML = rowsHtml(filtered);
+      });
+      listEl?.addEventListener('click', async e => {
+        const item = e.target.closest('.mp-item');
+        if (!item) return;
+        const mid = parseInt(item.dataset.mid, 10);
+        try {
+          await API.meetings.linkCalendar(mid, eventId);
+          Toast.success?.('회의록이 연결되었습니다');
+          await _reopenEvent(eventId);
+        } catch (err) {
+          Toast.error?.('연결 실패: ' + (err.message || err));
+        }
+      });
+    }, 0);
   }
 
   // 연결된 회의록 제목을 비동기 로드해 링크 텍스트에 채움
