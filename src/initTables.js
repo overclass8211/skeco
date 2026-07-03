@@ -122,6 +122,46 @@ async function initTables() {
       }
     }
 
+    // 회의록 액션아이템 (구조화) — 담당자·기한·상태로 알림/F-up 지원
+    try {
+      await pool.query(`CREATE TABLE IF NOT EXISTS meeting_action_items (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        meeting_id    INT NOT NULL,
+        seq           INT DEFAULT 0,
+        description   VARCHAR(500) NOT NULL,
+        assignee_id   INT NULL,
+        assignee_name VARCHAR(100) NULL,
+        due_date      DATE NULL,
+        status        VARCHAR(20) DEFAULT 'open',
+        created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_mai_meeting  (meeting_id),
+        INDEX idx_mai_assignee (assignee_id, status, due_date),
+        CONSTRAINT fk_mai_meeting FOREIGN KEY (meeting_id)
+          REFERENCES meeting_minutes(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    } catch (_e) {
+      // FK 생성 실패 시 fallback — 일반 컬럼만
+      try {
+        await pool.query(`CREATE TABLE IF NOT EXISTS meeting_action_items (
+          id            INT AUTO_INCREMENT PRIMARY KEY,
+          meeting_id    INT NOT NULL,
+          seq           INT DEFAULT 0,
+          description   VARCHAR(500) NOT NULL,
+          assignee_id   INT NULL,
+          assignee_name VARCHAR(100) NULL,
+          due_date      DATE NULL,
+          status        VARCHAR(20) DEFAULT 'open',
+          created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          INDEX idx_mai_meeting  (meeting_id),
+          INDEX idx_mai_assignee (assignee_id, status, due_date)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      } catch (_) {
+        /* 이미 존재 */
+      }
+    }
+
     await pool.query(`CREATE TABLE IF NOT EXISTS ai_usage (
       id                INT AUTO_INCREMENT PRIMARY KEY,
       user_id           INT NULL,

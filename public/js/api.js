@@ -583,6 +583,11 @@ const API = {
     // 기존 일정 ↔ 회의록 양방향 연결/해제 (calendar_event_id: number|null)
     linkCalendar: (id, calendar_event_id) =>
       API.put(`/meetings/${id}/link-calendar`, { calendar_event_id }),
+    // 회의록 수정 (액션아이템 배열 포함 가능)
+    update: (id, body) => API.put(`/meetings/${id}`, body),
+    // 액션아이템 상태 변경 (F/up)
+    updateActionItem: (id, aid, status) =>
+      API.request('PATCH', `/meetings/${id}/action-items/${aid}`, { status }),
     // transcribe 는 multipart 라 fetch 직접 사용
   },
 

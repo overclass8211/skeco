@@ -270,6 +270,31 @@ router.get('/export', async (req, res) => {
   }
 });
 
+// 회의록 액션아이템 전체 교체 (upsert = 삭제 후 삽입)
+async function _replaceActionItems(meetingId, items) {
+  if (!Array.isArray(items)) return;
+  await pool.query('DELETE FROM meeting_action_items WHERE meeting_id=?', [meetingId]);
+  let seq = 0;
+  for (const it of items) {
+    const desc = String((it && it.description) || '').trim();
+    if (!desc) continue;
+    await pool.query(
+      `INSERT INTO meeting_action_items
+        (meeting_id, seq, description, assignee_id, assignee_name, due_date, status)
+       VALUES (?,?,?,?,?,?,?)`,
+      [
+        meetingId,
+        seq++,
+        desc.slice(0, 500),
+        it.assignee_id || null,
+        it.assignee_name ? String(it.assignee_name).slice(0, 100) : null,
+        it.due_date || null,
+        ['open', 'in_progress', 'done'].includes(it.status) ? it.status : 'open',
+      ]
+    );
+  }
+}
+
 router.get('/:id', async (req, res) => {
   try {
     const [[row]] = await pool.query(
@@ -278,6 +303,15 @@ router.get('/:id', async (req, res) => {
       [req.params.id]
     );
     if (!row) return res.status(404).json({ success: false, error: '회의록 없음' });
+    // 구조화 액션아이템 (담당자명 조인)
+    const [items] = await pool.query(
+      `SELECT a.*, tm.name AS assignee_display
+         FROM meeting_action_items a
+         LEFT JOIN team_members tm ON a.assignee_id = tm.id
+        WHERE a.meeting_id = ? ORDER BY a.seq, a.id`,
+      [req.params.id]
+    );
+    row.action_items = items;
     res.json({ success: true, data: row });
   } catch (err) {
     handleError(res, err);
@@ -324,6 +358,12 @@ router.post('/', async (req, res) => {
         source === 'manual' ? 'manual' : 'stt',
       ]
     );
+    // 구조화 액션아이템 저장
+    try {
+      await _replaceActionItems(result.insertId, req.body.action_items);
+    } catch (_) {
+      /* 액션아이템 저장 실패해도 회의록 저장은 성공 */
+    }
     // Webhook 발행
     try {
       const wh = require('../services/webhookDispatcher');
@@ -361,10 +401,33 @@ router.put('/:id', async (req, res) => {
         values.push(req.body[f] || null);
       }
     });
-    if (!updates.length) return res.json({ success: true });
-    values.push(req.params.id);
-    await pool.query(`UPDATE meeting_minutes SET ${updates.join(',')} WHERE id=?`, values);
+    if (updates.length) {
+      values.push(req.params.id);
+      await pool.query(`UPDATE meeting_minutes SET ${updates.join(',')} WHERE id=?`, values);
+    }
+    // 액션아이템 배열이 오면 전체 교체
+    if (req.body.action_items !== undefined) {
+      await _replaceActionItems(parseInt(req.params.id, 10), req.body.action_items);
+    }
     res.json({ success: true });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// PATCH /:id/action-items/:aid — 액션아이템 상태 변경 (F/up)
+router.patch('/:id/action-items/:aid', async (req, res) => {
+  try {
+    const status = String(req.body && req.body.status ? req.body.status : '').trim();
+    if (!['open', 'in_progress', 'done'].includes(status)) {
+      return res.status(400).json({ success: false, error: '상태 값 오류' });
+    }
+    await pool.query('UPDATE meeting_action_items SET status=? WHERE id=? AND meeting_id=?', [
+      status,
+      req.params.aid,
+      req.params.id,
+    ]);
+    res.json({ success: true, data: { id: Number(req.params.aid), status } });
   } catch (err) {
     handleError(res, err);
   }
