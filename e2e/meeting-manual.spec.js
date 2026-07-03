@@ -118,3 +118,49 @@ test('회의록 AI — 템플릿(노션풍 HTML) 삽입 + 저장 → 상세 HTML
   await page.locator('.ml-item', { hasText: title }).first().click();
   await expect(page.locator('#ml-detail .ql-editor h2').first()).toBeVisible({ timeout: 8000 });
 });
+
+test('회의록 AI — 표 에디터: 삽입 + 저장 → 상세 렌더', async ({ page }) => {
+  await page.evaluate(() => App.navigate('meeting'));
+  await page.waitForSelector('#meeting-manual-btn', { timeout: 15000 });
+  await page.locator('#meeting-manual-btn').click();
+  await expect(page.locator('#meeting-manual')).toBeVisible();
+
+  // 표 툴바 노출
+  await expect(page.locator('#mm-tbl-bar [data-tbl="insert"]')).toBeVisible();
+
+  // 본문 입력(getText 확보) + 표 삽입(3×3)
+  const editor = page.locator('.mm-editor-wrap .ql-editor');
+  await editor.click();
+  await page.keyboard.type('회의 표 요약');
+  await page.locator('#mm-tbl-bar [data-tbl="insert"]').click();
+  await expect(editor.locator('table')).toHaveCount(1);
+  expect(await editor.locator('tr').count()).toBe(3);
+  expect(await editor.locator('tr').first().locator('td').count()).toBe(3);
+
+  // 행 추가 (커서 첫 셀)
+  await editor.locator('td').first().click();
+  await page.locator('#mm-tbl-bar [data-tbl="rowBelow"]').click();
+  expect(await editor.locator('tr').count()).toBe(4);
+
+  // 저장 → 목록 이동
+  const title = '__E2ETBL__ ' + Date.now();
+  await page.locator('#mm-title').fill(title);
+  await page.locator('#mm-save-btn').click();
+  await expect(page).toHaveURL(/#meeting-list/, { timeout: 8000 });
+
+  // 상세: 표가 실제 렌더 (이스케이프 아님)
+  await page.locator('.ml-item', { hasText: title }).first().click();
+  await expect(page.locator('#ml-detail table')).toBeVisible({ timeout: 8000 });
+  expect(await page.locator('#ml-detail tr').count()).toBeGreaterThanOrEqual(4);
+
+  // 정리
+  await page.evaluate(async t => {
+    try {
+      const list = await API.meetings.list();
+      const mine = (list.data || []).find(m => m.title === t);
+      if (mine) await API.meetings.delete(mine.id);
+    } catch (_) {
+      /* noop */
+    }
+  }, title);
+});

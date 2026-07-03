@@ -4252,6 +4252,47 @@ body,
   border-color: var(--border);
   font-weight: 600;
 }
+/* 표 편집 툴바 */
+.mm-tbl-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.mm-tbl-btn {
+  font-size: 11px;
+  line-height: 1;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.mm-tbl-btn:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+  border-color: var(--border-2);
+}
+.mm-tbl-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+  margin: 0 4px;
+}
+/* Quill 표 렌더 — 에디터/상세 공통(ql-snow) */
+.ql-snow .ql-editor table {
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.ql-snow .ql-editor td {
+  border: 1px solid var(--border, #d1d5db);
+  padding: 5px 9px;
+  min-width: 44px;
+  vertical-align: top;
+}
 
 /* 회의록 목록 */
 .ml-item {

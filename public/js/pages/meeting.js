@@ -235,6 +235,15 @@ const MeetingPage = (() => {
                   ${Object.keys(MEETING_TEMPLATES).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}
                 </select>
               </div>
+              <div class="mm-tbl-bar" id="mm-tbl-bar">
+                <button type="button" class="mm-tbl-btn" data-tbl="insert" title="표 삽입 (3×3)">▦ 표 삽입</button>
+                <span class="mm-tbl-sep"></span>
+                <button type="button" class="mm-tbl-btn" data-tbl="rowBelow" title="아래에 행 추가">＋ 행</button>
+                <button type="button" class="mm-tbl-btn" data-tbl="colRight" title="오른쪽에 열 추가">＋ 열</button>
+                <button type="button" class="mm-tbl-btn" data-tbl="delRow" title="현재 행 삭제">－ 행</button>
+                <button type="button" class="mm-tbl-btn" data-tbl="delCol" title="현재 열 삭제">－ 열</button>
+                <button type="button" class="mm-tbl-btn" data-tbl="delTable" title="표 삭제">표 삭제</button>
+              </div>
               <div class="mm-editor-wrap">
                 <div id="mm-quill"></div>
                 <textarea id="mm-html" class="mm-html-src" style="display:none" spellcheck="false"></textarea>
@@ -796,11 +805,51 @@ const MeetingPage = (() => {
       _mmQuill = new Quill(host, {
         theme: 'snow',
         placeholder: '템플릿을 선택하거나 직접 작성하세요.',
-        modules: { toolbar },
+        modules: { toolbar, table: true }, // Quill 2 내장 표 모듈
       });
     } catch (e) {
       console.error('Quill init failed:', e);
     }
+    _wireTableToolbar();
+  }
+
+  // 표 편집 툴바 — Quill 내장 table 모듈 제어
+  function _wireTableToolbar() {
+    const bar = document.getElementById('mm-tbl-bar');
+    if (!bar || !_mmQuill) return;
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-tbl]');
+      if (!b) return;
+      const tbl = _mmQuill.getModule('table');
+      if (!tbl) return;
+      _mmQuill.focus();
+      try {
+        switch (b.dataset.tbl) {
+          case 'insert':
+            tbl.insertTable(3, 3);
+            break;
+          case 'rowBelow':
+            tbl.insertRowBelow();
+            break;
+          case 'colRight':
+            tbl.insertColumnRight();
+            break;
+          case 'delRow':
+            tbl.deleteRow();
+            break;
+          case 'delCol':
+            tbl.deleteColumn();
+            break;
+          case 'delTable':
+            tbl.deleteTable();
+            break;
+          default:
+            break;
+        }
+      } catch (_) {
+        if (b.dataset.tbl !== 'insert') Toast.info?.('표 안에 커서를 두고 사용하세요');
+      }
+    });
   }
 
   // 소스탭 전환: editor ↔ html
@@ -836,12 +885,15 @@ const MeetingPage = (() => {
     }
   }
 
-  // 저장용 HTML 추출 (빈 내용은 null)
+  // 저장용 HTML 추출 (빈 내용은 null) — 표/이미지/구분선은 텍스트가 없어도 내용으로 간주
   function _mmGetContent() {
     if (!_mmQuill) return null;
     _mmSyncToEditor();
-    if (!_mmQuill.getText().trim()) return null;
-    return _mmQuill.root.innerHTML;
+    const html = _mmQuill.root.innerHTML;
+    const hasText = _mmQuill.getText().trim().length > 0;
+    const hasBlock = /<(table|img|hr)\b/i.test(html);
+    if (!hasText && !hasBlock) return null;
+    return html;
   }
 
   async function saveManual() {
