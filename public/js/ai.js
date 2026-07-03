@@ -652,6 +652,7 @@ const Notifications = {
 
     const META = {
       마감초과: { icon: '🚨', color: 'red', dateLabel: '초과일', urgent: true },
+      액션아이템: { icon: '✅', color: 'amber', dateLabel: '기한', urgent: true },
       입찰마감: { icon: '📋', color: 'red', dateLabel: '마감일', urgent: true },
       마감임박: { icon: '⏰', color: 'amber', dateLabel: '마감일', urgent: true },
       납기임박: { icon: '🏭', color: 'amber', dateLabel: '납기일', urgent: true },
@@ -853,6 +854,16 @@ const Notifications = {
       case '회의록등록':
         if (typeof MeetingListPage !== 'undefined') MeetingListPage._pendingId = id;
         App.navigate('meeting-list');
+        break;
+
+      // ─── 내 액션아이템 → 연결된 회의록 상세로 이동 ──────
+      case '액션아이템':
+        App.navigate('meeting-list').then(() => {
+          const mid = item.meeting_id;
+          if (mid && typeof MeetingListPage !== 'undefined' && MeetingListPage.showDetail) {
+            setTimeout(() => MeetingListPage.showDetail(mid), 350);
+          }
+        });
         break;
 
       // ─── 고객사 → 고객사 인텔리전스 패널 바로 오픈 ──────

@@ -2,6 +2,7 @@ const router = require('express').Router();
 const pool = require('../db');
 const { handleError } = require('../middleware/errorHandler');
 const { requireFeature } = require('../middleware/featureGuard');
+const { getUserId } = require('../middleware/auth');
 
 // 알림 시스템 전체에 feature flag 적용
 router.use(requireFeature('crm.notifications'));
@@ -219,11 +220,39 @@ router.get('/', async (req, res) => {
     );
 
     // ──────────────────────────────────────────────────────────
+    // ⑫ 내 액션아이템 (담당자=나, 미완료, 기한 임박/초과 또는 무기한)
+    // ──────────────────────────────────────────────────────────
+    let myActions = [];
+    try {
+      const uid = getUserId(req);
+      if (uid) {
+        [myActions] = await pool.query(
+          `SELECT ai.id, COALESCE(m.customer_name,'') AS customer_name,
+                  ai.description AS project_name, '' AS stage,
+                  ai.due_date AS due_date, '액션아이템' AS type,
+                  DATEDIFF(ai.due_date, CURRENT_DATE()) AS days_left,
+                  ai.meeting_id
+             FROM meeting_action_items ai
+             JOIN meeting_minutes m ON m.id = ai.meeting_id
+            WHERE ai.status <> 'done'
+              AND ai.assignee_id = ?
+              AND (ai.due_date IS NULL OR ai.due_date <= DATE_ADD(CURRENT_DATE(), INTERVAL ? DAY))
+            ORDER BY (ai.due_date IS NULL), ai.due_date ASC
+            LIMIT ?`,
+          [uid, dayWin, lim]
+        );
+      }
+    } catch (_) {
+      /* 테이블 미존재 등 — 알림 전체는 계속 동작 */
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 우선순위별 정렬
     // ──────────────────────────────────────────────────────────
     const PRIORITY = {
       마감초과: 1,
       입찰마감: 2,
+      액션아이템: 3,
       마감임박: 3,
       납기임박: 4,
       오늘일정: 5,
@@ -236,6 +265,7 @@ router.get('/', async (req, res) => {
     };
 
     const all = [
+      ...myActions,
       ...overdue,
       ...biddingDeadlines,
       ...closeDeadlines,

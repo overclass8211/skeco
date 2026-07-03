@@ -190,6 +190,43 @@ describe('Meetings API', () => {
     expect(cnt.c).toBe(0);
   });
 
+  it('알림 — 내 액션아이템이 담당자 알림 피드에 노출(미완료·담당자=나)', async () => {
+    const [[tm]] = await pool.query('SELECT id FROM team_members LIMIT 1');
+    const uid = tm.id;
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const marker = '__NOTI__ 스펙 확인 ' + Date.now();
+
+    const res = await api()
+      .post('/api/meetings')
+      .send({
+        title: '__TEST__ 알림회의',
+        meeting_date: '2026-07-02',
+        summary_md: 'x',
+        source: 'manual',
+        customer_name: '__TEST__고객',
+        action_items: [
+          { description: marker, assignee_id: uid, due_date: tomorrow, status: 'open' },
+          { description: '완료건(제외)', assignee_id: uid, due_date: tomorrow, status: 'done' },
+          { description: '타인건(제외)', assignee_id: uid + 99999, due_date: tomorrow, status: 'open' },
+        ],
+      });
+    const mid = res.body.id;
+
+    // 담당자(uid) 로 알림 조회 → 내 액션아이템 노출
+    const noti = await api().get('/api/notifications').set('X-User-Id', String(uid));
+    expect(noti.status).toBe(200);
+    const mine = noti.body.data.filter(n => n.type === '액션아이템');
+    expect(mine.some(n => n.project_name === marker)).toBe(true);
+    // 완료/타인 건은 제외
+    expect(mine.some(n => n.project_name === '완료건(제외)')).toBe(false);
+    expect(mine.some(n => n.project_name === '타인건(제외)')).toBe(false);
+    // meeting_id 로 연결 가능
+    const item = mine.find(n => n.project_name === marker);
+    expect(item.meeting_id).toBe(mid);
+
+    await api().delete(`/api/meetings/${mid}`);
+  });
+
   it('DELETE /:id — 회의록 삭제', async () => {
     const res = await api().delete(`/api/meetings/${createdMeetingId}`);
     expect(res.status).toBe(200);
