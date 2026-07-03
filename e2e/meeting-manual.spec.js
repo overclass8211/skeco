@@ -98,6 +98,10 @@ test('회의록 AI — 템플릿(노션풍 HTML) 삽입 + 저장 → 상세 HTML
   await page.locator('#mm-template').selectOption('제안/견적 미팅');
   await expect(page.locator('.mm-editor-wrap .ql-editor h2').first()).toBeVisible();
   await expect(page.locator('.mm-editor-wrap .ql-editor')).toContainText('제안 개요');
+  // 액션아이템 섹션 통일 — 항목/담당자/기한 표 포함
+  await expect(page.locator('.mm-editor-wrap .ql-editor h2', { hasText: '액션아이템' })).toHaveCount(1);
+  await expect(page.locator('.mm-editor-wrap .ql-editor table')).toHaveCount(1);
+  await expect(page.locator('.mm-editor-wrap .ql-editor td').first()).toHaveText('항목');
 
   // 종료<시작 저장 차단
   const title = '__E2E_MM__ ' + Date.now();

@@ -62,14 +62,14 @@ const MEETING_TEMPLATES = {
 <h2>3. 주요 논의 사항</h2><ol><li></li><li></li></ol>
 <h2>4. 고객 니즈 · 요구사항</h2><ul><li></li></ul>
 <h2>5. 결정 사항</h2><ul><li></li></ul>
-<h2>6. 후속 액션 (담당 · 기한)</h2><ul><li>☐ (담당:  / 기한: )</li></ul>`,
+<h2>6. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
   '내부 보고 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 안건</h2><ul><li></li></ul>
 <h2>2. 진행 현황</h2><ul><li></li></ul>
 <h2>3. 이슈 · 리스크</h2><ul><li></li></ul>
 <h2>4. 의사결정 요청</h2><ul><li></li></ul>
 <h2>5. 결정 사항</h2><ul><li></li></ul>
-<h2>6. To-Do (담당 · 기한)</h2><ul><li>☐ (담당:  / 기한: )</li></ul>`,
+<h2>6. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
   '제안/견적 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 제안 개요</h2><ul><li></li></ul>
 <h2>2. 고객 요구사항</h2><ul><li></li></ul>
@@ -77,7 +77,7 @@ const MEETING_TEMPLATES = {
 <h2>4. 가격 · 조건</h2><ul><li></li></ul>
 <h2>5. 경쟁 · 비교</h2><ul><li></li></ul>
 <h2>6. 고객 피드백</h2><ul><li></li></ul>
-<h2>7. 다음 단계</h2><ul><li>☐ </li></ul>`,
+<h2>7. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
   '이슈 보고 미팅': `<blockquote>핵심 요약 — 이슈와 현재 상태를 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 이슈 개요</h2><ul><li></li></ul>
 <h2>2. 발생 경위</h2><ul><li></li></ul>
@@ -85,18 +85,18 @@ const MEETING_TEMPLATES = {
 <h2>4. 원인 분석</h2><ul><li></li></ul>
 <h2>5. 대응 방안</h2><ul><li></li></ul>
 <h2>6. 조치 결정</h2><ul><li></li></ul>
-<h2>7. 후속 관리 (담당 · 기한)</h2><ul><li>☐ (담당:  / 기한: )</li></ul>`,
+<h2>7. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
   '프로젝트 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 프로젝트 현황</h2><ul><li></li></ul>
 <h2>2. 마일스톤 · 일정</h2><ul><li></li></ul>
 <h2>3. 진척률</h2><ul><li></li></ul>
 <h2>4. 이슈 · 리스크</h2><ul><li></li></ul>
-<h2>5. 액션 아이템 (담당 · 기한)</h2><ul><li>☐ (담당:  / 기한: )</li></ul>`,
+<h2>5. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
   기타: `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 회의 개요</h2><ul><li></li></ul>
 <h2>2. 논의 사항</h2><ul><li></li></ul>
 <h2>3. 결정 사항</h2><ul><li></li></ul>
-<h2>4. 액션 아이템</h2><ul><li>☐ </li></ul>`,
+<h2>4. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
 };
 
 // 30분 단위 시간 옵션(00/30)
