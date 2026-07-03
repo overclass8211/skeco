@@ -17,6 +17,47 @@ const MeetingListPage = {
     return looksHtml ? this._sanitizeHtml(content) : AI.renderMarkdown(content);
   },
 
+  // DATE 값 → 로컬 YYYY-MM-DD (mysql2 Date의 UTC 직렬화 off-by-one 방지)
+  _ymd(d) {
+    if (!d) return '';
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return String(d).slice(0, 10);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  },
+
+  // 구조화 액션아이템 표(상세) — 담당자·기한·상태(인라인 변경)
+  _renderActionItems(m) {
+    const items = Array.isArray(m.action_items) ? m.action_items : [];
+    if (!items.length) return '';
+    const today = MeetingListPage._ymd(new Date());
+    const rows = items
+      .map(it => {
+        const due = MeetingListPage._ymd(it.due_date);
+        const overdue = due && due < today && it.status !== 'done';
+        const assignee = it.assignee_display || it.assignee_name || '-';
+        return `<tr>
+          <td>${esc(it.description)}</td>
+          <td>${esc(assignee)}</td>
+          <td class="${overdue ? 'ml-ai-due-over' : ''}">${esc(due || '-')}${overdue ? ' (초과)' : ''}</td>
+          <td>
+            <select class="form-input ml-ai-status-sel" data-aid="${it.id}" style="font-size:11px;padding:3px 6px;height:auto">
+              <option value="open" ${it.status === 'open' ? 'selected' : ''}>대기</option>
+              <option value="in_progress" ${it.status === 'in_progress' ? 'selected' : ''}>진행</option>
+              <option value="done" ${it.status === 'done' ? 'selected' : ''}>완료</option>
+            </select>
+          </td>
+        </tr>`;
+      })
+      .join('');
+    return `<div class="ml-ai-sec">
+      <h4>✅ 액션아이템 (${items.length})</h4>
+      <table class="ml-ai-tbl">
+        <thead><tr><th>항목</th><th style="width:120px">담당자</th><th style="width:140px">기한</th><th style="width:90px">상태</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  },
+
   // 최소 살균: script/style/이벤트핸들러/javascript: 제거
   _sanitizeHtml(html) {
     try {
@@ -178,6 +219,8 @@ const MeetingListPage = {
           <div class="ql-editor" style="padding:0">${MeetingListPage._renderContent(m.summary_md)}</div>
         </div>
 
+        ${MeetingListPage._renderActionItems(m)}
+
         <details style="margin-top:18px">
           <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-2);padding:8px 0">
             🗣 화자 분리 원본 보기
@@ -202,6 +245,18 @@ const MeetingListPage = {
       document
         .getElementById('ml-delete-meeting-btn')
         ?.addEventListener('click', () => this.deleteMeeting(m.id));
+
+      // 액션아이템 상태 변경 (F/up)
+      document.querySelectorAll('#ml-detail .ml-ai-status-sel').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          try {
+            await API.meetings.updateActionItem(m.id, sel.dataset.aid, sel.value);
+            Toast.success?.('상태가 변경되었습니다');
+          } catch (e) {
+            Toast.error?.('상태 변경 실패: ' + (e.message || e));
+          }
+        });
+      });
 
       // 화자 렌더링
       try {

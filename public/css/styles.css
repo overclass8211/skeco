@@ -4282,6 +4282,88 @@ body,
   background: var(--border);
   margin: 0 4px;
 }
+/* 구조화 액션아이템 입력 표 */
+.mm-ai-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 10px 12px;
+  background: var(--surface);
+}
+.mm-ai-head,
+.mm-ai-row {
+  display: grid;
+  grid-template-columns: 1fr 140px 150px 92px 34px;
+  gap: 8px;
+  align-items: center;
+}
+.mm-ai-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  padding: 0 2px 6px;
+}
+.mm-ai-row {
+  margin-bottom: 6px;
+}
+.mm-ai-row .form-input {
+  font-size: 12px;
+  padding: 6px 8px;
+  height: 34px;
+}
+.mm-ai-del {
+  padding: 4px 6px;
+  color: var(--text-3);
+}
+/* 회의록 상세 — 액션아이템 표 */
+.ml-ai-sec {
+  margin: 16px 0 8px;
+}
+.ml-ai-sec h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin: 0 0 8px;
+}
+.ml-ai-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.ml-ai-tbl th,
+.ml-ai-tbl td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+.ml-ai-tbl th {
+  background: var(--surface-2);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ml-ai-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.ml-ai-badge.open {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-2);
+}
+.ml-ai-badge.in_progress {
+  background: rgba(26, 115, 232, 0.12);
+  color: #1a73e8;
+}
+.ml-ai-badge.done {
+  background: rgba(23, 168, 90, 0.14);
+  color: #0f7a3f;
+}
+.ml-ai-due-over {
+  color: var(--oci-red);
+  font-weight: 600;
+}
 /* Quill 표 렌더 — 에디터/상세 공통(ql-snow) */
 .ql-snow .ql-editor table {
   border-collapse: collapse;

@@ -98,10 +98,9 @@ test('회의록 AI — 템플릿(노션풍 HTML) 삽입 + 저장 → 상세 HTML
   await page.locator('#mm-template').selectOption('제안/견적 미팅');
   await expect(page.locator('.mm-editor-wrap .ql-editor h2').first()).toBeVisible();
   await expect(page.locator('.mm-editor-wrap .ql-editor')).toContainText('제안 개요');
-  // 액션아이템 섹션 통일 — 항목/담당자/기한 표 포함
+  // 액션아이템 섹션 통일(본문은 안내 문구, 실제 입력은 구조화 [액션아이템] 표)
   await expect(page.locator('.mm-editor-wrap .ql-editor h2', { hasText: '액션아이템' })).toHaveCount(1);
-  await expect(page.locator('.mm-editor-wrap .ql-editor table')).toHaveCount(1);
-  await expect(page.locator('.mm-editor-wrap .ql-editor td').first()).toHaveText('항목');
+  await expect(page.locator('#mm-actions-row .mm-ai-table')).toBeVisible();
 
   // 종료<시작 저장 차단
   const title = '__E2E_MM__ ' + Date.now();
@@ -167,4 +166,58 @@ test('회의록 AI — 표 에디터: 삽입 + 저장 → 상세 렌더', async 
       /* noop */
     }
   }, title);
+});
+
+test('회의록 AI — 구조화 액션아이템 입력 + 저장 → 상세 표/상태변경 (Phase 2)', async ({ page }) => {
+  await page.evaluate(() => App.navigate('meeting'));
+  await page.waitForSelector('#meeting-manual-btn', { timeout: 15000 });
+  await page.locator('#meeting-manual-btn').click();
+  await expect(page.locator('#meeting-manual')).toBeVisible();
+
+  // 액션아이템 섹션 + 초기 1행
+  await expect(page.locator('#mm-actions-row .mm-ai-table')).toBeVisible();
+  await expect(page.locator('#mm-ai-rows .mm-ai-row')).toHaveCount(1);
+  // 행 추가 → 2행
+  await page.locator('#mm-ai-add').click();
+  await expect(page.locator('#mm-ai-rows .mm-ai-row')).toHaveCount(2);
+
+  // 첫 행 입력 (담당자 자유텍스트), 둘째 행 비움
+  const row0 = page.locator('#mm-ai-rows .mm-ai-row').first();
+  await row0.locator('.mm-ai-desc').fill('전구체 스펙 확인');
+  await row0.locator('.mm-ai-assignee').fill('홍길동');
+  await row0.locator('.mm-ai-due').fill('2026-07-15');
+  await row0.locator('.mm-ai-status').selectOption('in_progress');
+
+  // 본문 + 제목 후 저장
+  await page.locator('.mm-editor-wrap .ql-editor').click();
+  await page.keyboard.type('회의 내용');
+  const title = '__E2EAI__ ' + Date.now();
+  await page.locator('#mm-title').fill(title);
+  await page.locator('#mm-save-btn').click();
+  await expect(page).toHaveURL(/#meeting-list/, { timeout: 8000 });
+
+  // 상세: 액션아이템 표 (빈 행 제외 1건) + 기한 정확
+  await page.locator('.ml-item', { hasText: title }).first().click();
+  await expect(page.locator('#ml-detail .ml-ai-sec')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#ml-detail .ml-ai-tbl tbody tr')).toHaveCount(1);
+  const cells = page.locator('#ml-detail .ml-ai-tbl tbody tr').first().locator('td');
+  await expect(cells.nth(0)).toHaveText('전구체 스펙 확인');
+  await expect(cells.nth(1)).toHaveText('홍길동');
+  await expect(cells.nth(2)).toContainText('2026-07-15');
+
+  // 상태 인라인 변경 → done (PATCH), 재조회 확인
+  await page.locator('#ml-detail .ml-ai-status-sel').selectOption('done');
+  await page.waitForTimeout(500);
+  const st = await page.evaluate(async t => {
+    const list = await API.meetings.list();
+    const mine = (list.data || []).find(m => m.title === t);
+    const f = await API.meetings.get(mine.id);
+    return { id: mine.id, status: f.data.action_items[0].status };
+  }, title);
+  expect(st.status).toBe('done');
+
+  // 정리
+  await page.evaluate(async id => {
+    try { await API.meetings.delete(id); } catch (_) { /* noop */ }
+  }, st.id);
 });

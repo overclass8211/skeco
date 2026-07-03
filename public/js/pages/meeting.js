@@ -62,14 +62,14 @@ const MEETING_TEMPLATES = {
 <h2>3. 주요 논의 사항</h2><ol><li></li><li></li></ol>
 <h2>4. 고객 니즈 · 요구사항</h2><ul><li></li></ul>
 <h2>5. 결정 사항</h2><ul><li></li></ul>
-<h2>6. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>6. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
   '내부 보고 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 안건</h2><ul><li></li></ul>
 <h2>2. 진행 현황</h2><ul><li></li></ul>
 <h2>3. 이슈 · 리스크</h2><ul><li></li></ul>
 <h2>4. 의사결정 요청</h2><ul><li></li></ul>
 <h2>5. 결정 사항</h2><ul><li></li></ul>
-<h2>6. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>6. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
   '제안/견적 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 제안 개요</h2><ul><li></li></ul>
 <h2>2. 고객 요구사항</h2><ul><li></li></ul>
@@ -77,7 +77,7 @@ const MEETING_TEMPLATES = {
 <h2>4. 가격 · 조건</h2><ul><li></li></ul>
 <h2>5. 경쟁 · 비교</h2><ul><li></li></ul>
 <h2>6. 고객 피드백</h2><ul><li></li></ul>
-<h2>7. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>7. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
   '이슈 보고 미팅': `<blockquote>핵심 요약 — 이슈와 현재 상태를 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 이슈 개요</h2><ul><li></li></ul>
 <h2>2. 발생 경위</h2><ul><li></li></ul>
@@ -85,18 +85,18 @@ const MEETING_TEMPLATES = {
 <h2>4. 원인 분석</h2><ul><li></li></ul>
 <h2>5. 대응 방안</h2><ul><li></li></ul>
 <h2>6. 조치 결정</h2><ul><li></li></ul>
-<h2>7. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>7. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
   '프로젝트 미팅': `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 프로젝트 현황</h2><ul><li></li></ul>
 <h2>2. 마일스톤 · 일정</h2><ul><li></li></ul>
 <h2>3. 진척률</h2><ul><li></li></ul>
 <h2>4. 이슈 · 리스크</h2><ul><li></li></ul>
-<h2>5. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>5. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
   기타: `<blockquote>핵심 요약 — 한 줄로 정리해 주세요.</blockquote>
 <h2>1. 회의 개요</h2><ul><li></li></ul>
 <h2>2. 논의 사항</h2><ul><li></li></ul>
 <h2>3. 결정 사항</h2><ul><li></li></ul>
-<h2>4. 액션아이템</h2><table><tbody><tr><td>항목</td><td>담당자</td><td>기한</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>`,
+<h2>4. 액션아이템</h2><p><em>담당자·기한은 아래 [액션아이템] 표에서 관리합니다.</em></p>`,
 };
 
 // 30분 단위 시간 옵션(00/30)
@@ -254,6 +254,19 @@ const MeetingPage = (() => {
                 </div>
               </div>
             </div>
+            <div class="form-row" id="mm-actions-row">
+              <label class="form-label" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">액션아이템
+                <span style="font-size:11px;font-weight:400;color:var(--text-3)">담당자·기한 지정 시 배포 후 담당자 알림/후속관리에 활용됩니다</span>
+              </label>
+              <div class="mm-ai-table">
+                <div class="mm-ai-head">
+                  <span>항목</span><span>담당자</span><span>기한</span><span>상태</span><span></span>
+                </div>
+                <div id="mm-ai-rows"></div>
+                <button type="button" class="btn btn-ghost btn-sm" id="mm-ai-add" style="margin-top:8px">＋ 행 추가</button>
+              </div>
+              <datalist id="mm-ai-team"></datalist>
+            </div>
           </div>
         </div>
       </div>
@@ -335,6 +348,10 @@ const MeetingPage = (() => {
 
     // 리치 에디터(Quill) 초기화
     _initManualEditor();
+    // 구조화 액션아이템 입력
+    _mmRenderTeamDatalist();
+    document.getElementById('mm-ai-add')?.addEventListener('click', () => _mmAddActionRow());
+    if (!document.querySelector('#mm-ai-rows .mm-ai-row')) _mmAddActionRow(); // 초기 1행
     // 템플릿 선택 → 에디터에 삽입
     document.getElementById('mm-template')?.addEventListener('change', e => {
       const key = e.target.value;
@@ -896,6 +913,52 @@ const MeetingPage = (() => {
     return html;
   }
 
+  // ── 구조화 액션아이템 입력 ────────────────────────────────
+  function _mmRenderTeamDatalist() {
+    const dl = document.getElementById('mm-ai-team');
+    if (!dl) return;
+    const team = (typeof App !== 'undefined' && App.team) || [];
+    dl.innerHTML = team.map(t => `<option value="${esc(t.name)}"></option>`).join('');
+  }
+
+  function _mmAddActionRow(d = {}) {
+    const wrap = document.getElementById('mm-ai-rows');
+    if (!wrap) return;
+    const row = document.createElement('div');
+    row.className = 'mm-ai-row';
+    row.innerHTML = `
+      <input class="form-input mm-ai-desc" placeholder="할 일" value="${esc(d.description || '')}">
+      <input class="form-input mm-ai-assignee" list="mm-ai-team" placeholder="담당자" value="${esc(d.assignee_display || d.assignee_name || '')}">
+      <input class="form-input mm-ai-due" type="date" value="${esc(d.due_date ? String(d.due_date).slice(0, 10) : '')}">
+      <select class="form-input mm-ai-status">
+        <option value="open" ${!d.status || d.status === 'open' ? 'selected' : ''}>대기</option>
+        <option value="in_progress" ${d.status === 'in_progress' ? 'selected' : ''}>진행</option>
+        <option value="done" ${d.status === 'done' ? 'selected' : ''}>완료</option>
+      </select>
+      <button type="button" class="btn btn-ghost btn-sm mm-ai-del" title="행 삭제">✕</button>`;
+    wrap.appendChild(row);
+    row.querySelector('.mm-ai-del').addEventListener('click', () => row.remove());
+  }
+
+  function _mmCollectActionItems() {
+    const team = (typeof App !== 'undefined' && App.team) || [];
+    const items = [];
+    document.querySelectorAll('#mm-ai-rows .mm-ai-row').forEach(r => {
+      const desc = r.querySelector('.mm-ai-desc').value.trim();
+      if (!desc) return;
+      const aName = r.querySelector('.mm-ai-assignee').value.trim();
+      const match = team.find(t => t.name === aName);
+      items.push({
+        description: desc,
+        assignee_id: match ? match.id : null,
+        assignee_name: aName || null,
+        due_date: r.querySelector('.mm-ai-due').value || null,
+        status: r.querySelector('.mm-ai-status').value || 'open',
+      });
+    });
+    return items;
+  }
+
   async function saveManual() {
     const title = document.getElementById('mm-title').value.trim();
     if (!title) {
@@ -920,6 +983,7 @@ const MeetingPage = (() => {
       location: document.getElementById('mm-location').value.trim() || null,
       summary_md: _mmGetContent(),
       source: 'manual',
+      action_items: _mmCollectActionItems(),
     };
     const btn = document.getElementById('mm-save-btn');
     if (btn) btn.disabled = true;
